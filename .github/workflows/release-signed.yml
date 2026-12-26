@@ -99,8 +99,9 @@ jobs:
             echo "ERROR: one of secrets V2M_KEYSTORE_B64_1..4 is not set"
             exit 1
           fi
+          echo "Chunk lengths: ${#B64_1} ${#B64_2} ${#B64_3} ${#B64_4} (expected 1105 each)"
           KEYSTORE_PATH="$RUNNER_TEMP/v2m-release.p12"
-          printf '%s%s%s%s' "$B64_1" "$B64_2" "$B64_3" "$B64_4" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          printf '%s%s%s%s' "$B64_1" "$B64_2" "$B64_3" "$B64_4" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH" || true
           KEYSTORE_SIZE=$(stat -c%s "$KEYSTORE_PATH")
           echo "Decoded keystore size: $KEYSTORE_SIZE bytes (expected 3313)"
           if [ "$KEYSTORE_SIZE" != "3313" ]; then
