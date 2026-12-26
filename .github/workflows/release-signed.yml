@@ -95,9 +95,11 @@ jobs:
             exit 1
           fi
           KEYSTORE_PATH="$RUNNER_TEMP/v2m-release.p12"
-          printf '%s' "$V2M_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          if [ ! -s "$KEYSTORE_PATH" ]; then
-            echo "ERROR: decoded keystore is empty"
+          printf '%s' "$V2M_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          KEYSTORE_SIZE=$(stat -c%s "$KEYSTORE_PATH")
+          echo "Decoded keystore size: $KEYSTORE_SIZE bytes (expected 3313)"
+          if [ "$KEYSTORE_SIZE" != "3313" ]; then
+            echo "ERROR: decoded keystore size mismatch — secret value is truncated or corrupted"
             exit 1
           fi
           echo "V2M_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
