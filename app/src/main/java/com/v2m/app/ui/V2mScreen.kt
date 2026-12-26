@@ -34,7 +34,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
@@ -89,6 +88,7 @@ fun V2mScreen(viewModel: MainViewModel) {
     val batchProgress by viewModel.batchProgress.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isLoadingVideos by viewModel.isLoadingVideos.collectAsStateWithLifecycle()
+    val outputTreeUri by viewModel.outputTreeUri.collectAsStateWithLifecycle()
 
     var trimTarget by remember { mutableStateOf<VideoItem?>(null) }
     var renameTarget by remember { mutableStateOf<VideoItem?>(null) }
@@ -102,6 +102,14 @@ fun V2mScreen(viewModel: MainViewModel) {
     ) { uris ->
         if (uris.isNotEmpty()) {
             viewModel.addVideoUris(uris)
+        }
+    }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.setOutputFolder(uri)
         }
     }
 
@@ -126,7 +134,7 @@ fun V2mScreen(viewModel: MainViewModel) {
     }
 
     fun requestStartExtraction() {
-        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+        if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P && outputTreeUri == null) {
             val granted = ContextCompat.checkSelfPermission(
                 context, Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) == PackageManager.PERMISSION_GRANTED
@@ -205,12 +213,6 @@ fun V2mScreen(viewModel: MainViewModel) {
                                 contentDescription = stringResource(R.string.action_add_videos)
                             )
                         }
-                        IconButton(onClick = { viewModel.clearAll() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteSweep,
-                                contentDescription = stringResource(R.string.action_clear_all)
-                            )
-                        }
                     }
                     IconButton(onClick = { showSettings = true }) {
                         Icon(
@@ -225,10 +227,25 @@ fun V2mScreen(viewModel: MainViewModel) {
             if (items.isNotEmpty()) {
                 val estimatedBytes = remember(items, settings) {
                     items.filter { it.hasAudio }.sumOf {
+                        val effectiveBitrate = when {
+                            settings.bitrateKbps == AudioFormat.BITRATE_AUTO -> {
+                                if (settings.format == AudioFormat.M4A && it.isAacSource && it.audioBitrateBps > 0) {
+                                    it.audioBitrateBps / 1000
+                                } else {
+                                    AudioFormat.resolveAutoBitrateKbps(
+                                        settings.format, it.audioBitrateBps, settings.mono
+                                    )
+                                }
+                            }
+                            settings.bitrateKbps > 0 -> settings.bitrateKbps
+                            settings.format == AudioFormat.M4A && it.isAacSource && it.audioBitrateBps > 0 ->
+                                it.audioBitrateBps / 1000
+                            else -> 192
+                        }
                         FilenameUtils.estimateOutputSizeBytes(
                             durationMs = it.effectiveDurationMs,
                             extension = settings.format.extension,
-                            bitrateKbps = if (settings.bitrateKbps > 0) settings.bitrateKbps else 192,
+                            bitrateKbps = effectiveBitrate,
                             sampleRate = it.sampleRate,
                             channels = if (settings.mono) 1 else it.channelCount
                         )
@@ -359,8 +376,12 @@ fun V2mScreen(viewModel: MainViewModel) {
             themeMode = themeMode,
             mono = settings.mono,
             isConverting = batchProgress.isRunning,
+            outputFolderLabel = viewModel.getOutputFolderLabel(),
+            hasCustomOutputFolder = outputTreeUri != null,
             onSelectTheme = { viewModel.setThemeMode(it) },
             onToggleMono = { viewModel.setMono(it) },
+            onPickOutputFolder = { folderPickerLauncher.launch(outputTreeUri) },
+            onResetOutputFolder = { viewModel.resetOutputFolder() },
             onDismiss = { showSettings = false }
         )
     }
@@ -502,10 +523,10 @@ private fun ControlBottomBar(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             options.forEach { bitrate ->
-                                val label = if (bitrate == 0) {
-                                    stringResource(R.string.quality_copy)
-                                } else {
-                                    "${bitrate}k"
+                                val label = when (bitrate) {
+                                    AudioFormat.BITRATE_AUTO -> stringResource(R.string.quality_auto)
+                                    AudioFormat.BITRATE_COPY -> stringResource(R.string.quality_copy)
+                                    else -> "${bitrate}k"
                                 }
                                 FilterChip(
                                     selected = selectedBitrate == bitrate,

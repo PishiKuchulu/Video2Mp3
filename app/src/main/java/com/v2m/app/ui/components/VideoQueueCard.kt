@@ -195,10 +195,10 @@ fun VideoQueueCard(
                     }
                 }
 
-                // Trailing quick actions
-                when (val status = item.status) {
-                    is ConversionStatus.Completed -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                // Trailing quick actions (always includes per-item remove when idle)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    when (val status = item.status) {
+                        is ConversionStatus.Completed -> {
                             IconButton(onClick = { onPlayOutput(status) }) {
                                 Icon(
                                     imageVector = Icons.Rounded.PlayArrow,
@@ -214,9 +214,7 @@ fun VideoQueueCard(
                                 )
                             }
                         }
-                    }
-                    else -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        else -> {
                             if (item.hasAudio && item.durationMs > 1_000L && !isRunning) {
                                 IconButton(onClick = onTrim) {
                                     Icon(
@@ -230,15 +228,15 @@ fun VideoQueueCard(
                                     )
                                 }
                             }
-                            if (!isRunning) {
-                                IconButton(onClick = onRemove) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.action_remove),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                        }
+                    }
+                    if (!isRunning) {
+                        IconButton(onClick = onRemove) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.action_remove),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }

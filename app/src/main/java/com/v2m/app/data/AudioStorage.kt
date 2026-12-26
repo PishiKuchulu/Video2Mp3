@@ -6,6 +6,7 @@ import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.v2m.app.core.FilenameUtils
@@ -21,25 +22,111 @@ data class SavedAudio(
 )
 
 /**
- * Saves finished audio files safely to `Music/V2M/` with Scoped Storage (`MediaStore`)
- * on Android 10+ (no storage permission required) and legacy public dir on Android 8-9.
+ * Saves finished audio files safely either to a user-selected SAF folder (`treeUri`)
+ * or by default to `Music/V2M/` via Scoped Storage (`MediaStore`) on Android 10+.
  */
 object AudioStorage {
 
     const val RELATIVE_SUBDIR = "V2M"
+    const val DEFAULT_FOLDER_LABEL = "Music/V2M"
 
-    fun saveToMusicLibrary(
+    fun saveToOutputLocation(
         context: Context,
         sourceFile: File,
         desiredBaseName: String,
-        format: AudioFormat
+        format: AudioFormat,
+        customTreeUri: Uri? = null
     ): SavedAudio {
         val safeBase = FilenameUtils.sanitizeBaseName(desiredBaseName)
+        if (customTreeUri != null) {
+            return saveWithDocumentTree(context, sourceFile, safeBase, format, customTreeUri)
+        }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             saveWithMediaStore(context, sourceFile, safeBase, format)
         } else {
             saveLegacy(context, sourceFile, safeBase, format)
         }
+    }
+
+    /**
+     * Converts a SAF document tree URI into a clean readable folder label (e.g. "Download/Audio").
+     */
+    fun formatTreeDisplayPath(treeUri: Uri?): String {
+        if (treeUri == null) return DEFAULT_FOLDER_LABEL
+        return runCatching {
+            val docId = DocumentsContract.getTreeDocumentId(treeUri)
+            val colonIndex = docId.indexOf(':')
+            if (colonIndex >= 0) {
+                val rel = docId.substring(colonIndex + 1).trim('/')
+                rel.ifBlank { docId.substring(0, colonIndex) }
+            } else {
+                docId
+            }
+        }.getOrDefault(treeUri.lastPathSegment ?: DEFAULT_FOLDER_LABEL)
+    }
+
+    private fun saveWithDocumentTree(
+        context: Context,
+        sourceFile: File,
+        baseName: String,
+        format: AudioFormat,
+        treeUri: Uri
+    ): SavedAudio {
+        val resolver = context.contentResolver
+        val treeDocId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parentDocUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId)
+        val existingNames = queryTreeExistingNames(context, treeUri, treeDocId)
+        val uniqueName = FilenameUtils.resolveUniqueFileName(baseName, format.extension, existingNames)
+
+        val targetUri = DocumentsContract.createDocument(
+            resolver,
+            parentDocUri,
+            format.mimeType,
+            uniqueName
+        ) ?: throw IllegalStateException("Could not create file in selected folder. Please choose the folder again in Settings.")
+
+        try {
+            resolver.openOutputStream(targetUri)?.use { out ->
+                FileInputStream(sourceFile).use { input ->
+                    input.copyTo(out, bufferSize = 64 * 1024)
+                }
+            } ?: throw IllegalStateException("Could not open output stream in selected folder")
+
+            return SavedAudio(
+                uri = targetUri,
+                displayName = uniqueName,
+                sizeBytes = sourceFile.length()
+            )
+        } catch (e: Throwable) {
+            runCatching { DocumentsContract.deleteDocument(resolver, targetUri) }
+            throw e
+        }
+    }
+
+    private fun queryTreeExistingNames(
+        context: Context,
+        treeUri: Uri,
+        treeDocId: String
+    ): Set<String> {
+        val names = HashSet<String>()
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocId)
+        runCatching {
+            context.contentResolver.query(
+                childrenUri,
+                arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                val idx = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                while (cursor.moveToNext()) {
+                    if (idx >= 0 && !cursor.isNull(idx)) {
+                        names.add(cursor.getString(idx))
+                    }
+                }
+            }
+        }
+        return names
     }
 
     @RequiresApi(Build.VERSION_CODES.Q)

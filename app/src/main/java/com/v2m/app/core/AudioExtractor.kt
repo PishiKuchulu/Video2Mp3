@@ -44,6 +44,7 @@ object AudioExtractor {
         settings: ConversionSettings,
         trimRange: TrimRange?,
         totalDurationMs: Long,
+        sourceBitrateBps: Int = 0,
         isCancelled: AtomicBoolean,
         onProgress: (Float, Boolean) -> Unit
     ): ExtractionResult {
@@ -92,8 +93,11 @@ object AudioExtractor {
 
             val sourceSampleRate = sourceFormat.getIntegerOrDefault(MediaFormat.KEY_SAMPLE_RATE, 44_100)
             val sourceChannels = sourceFormat.getIntegerOrDefault(MediaFormat.KEY_CHANNEL_COUNT, 2)
+            val formatBitrateBps = sourceFormat.getIntegerOrDefault(MediaFormat.KEY_BIT_RATE, sourceBitrateBps)
             val targetChannels = if (settings.mono) 1 else sourceChannels.coerceIn(1, 2)
             val targetBitrateKbps = when {
+                settings.bitrateKbps == AudioFormat.BITRATE_AUTO ->
+                    AudioFormat.resolveAutoBitrateKbps(settings.format, formatBitrateBps, settings.mono)
                 settings.bitrateKbps > 0 -> settings.bitrateKbps
                 settings.format == AudioFormat.M4A -> 192
                 settings.format == AudioFormat.OGG -> 128

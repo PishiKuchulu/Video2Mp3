@@ -5,6 +5,7 @@ import com.v2m.app.core.Id3v2TagWriter
 import com.v2m.app.core.OggOpusMuxer
 import com.v2m.app.core.PcmUtils
 import com.v2m.app.core.WavWriter
+import com.v2m.app.domain.AudioFormat
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -139,5 +140,14 @@ class CoreAudioUtilsTest {
         val in44k = ShortArray(441) { (it * 10).toShort() }
         val out48k = resampler.process(in44k)
         assertTrue(out48k.size in 470..490)
+    }
+
+    @Test
+    fun autoBitrate_matchesSourceQualityAcrossFormats() {
+        assertEquals(128, AudioFormat.resolveAutoBitrateKbps(AudioFormat.MP3, 128_000))
+        assertEquals(192, AudioFormat.resolveAutoBitrateKbps(AudioFormat.MP3, 192_000))
+        assertEquals(320, AudioFormat.resolveAutoBitrateKbps(AudioFormat.MP3, 320_000))
+        assertEquals(128, AudioFormat.resolveAutoBitrateKbps(AudioFormat.OGG, 192_000))
+        assertEquals(192, AudioFormat.resolveAutoBitrateKbps(AudioFormat.MP3, 0))
     }
 }

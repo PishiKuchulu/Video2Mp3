@@ -2,10 +2,12 @@ package com.v2m.app.ui
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.v2m.app.core.FilenameUtils
+import com.v2m.app.data.AudioStorage
 import com.v2m.app.data.ConversionRepository
 import com.v2m.app.data.MediaInspector
 import com.v2m.app.domain.AudioFormat
@@ -27,6 +29,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val items: StateFlow<List<VideoItem>> = ConversionRepository.items
     val settings: StateFlow<ConversionSettings> = ConversionRepository.settings
     val batchProgress: StateFlow<BatchProgress> = ConversionRepository.batchProgress
+    val outputTreeUri: StateFlow<Uri?> = ConversionRepository.outputTreeUri
 
     private val _themeMode = MutableStateFlow(loadThemeMode())
     val themeMode: StateFlow<ThemeMode> = _themeMode.asStateFlow()
@@ -50,7 +53,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         ConversionRepository.updateSettings {
             ConversionSettings(format = restoredFormat, bitrateKbps = validBitrate, mono = savedMono)
         }
+        val savedTree = prefs.getString(KEY_OUTPUT_TREE_URI, null)?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        ConversionRepository.setOutputTreeUri(savedTree)
     }
+
+    fun setOutputFolder(uri: Uri) {
+        val ctx = getApplication<Application>()
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching { ctx.contentResolver.takePersistableUriPermission(uri, flags) }
+        ConversionRepository.setOutputTreeUri(uri)
+        prefs.edit().putString(KEY_OUTPUT_TREE_URI, uri.toString()).apply()
+    }
+
+    fun resetOutputFolder() {
+        val ctx = getApplication<Application>()
+        ConversionRepository.outputTreeUri.value?.let { oldUri ->
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { ctx.contentResolver.releasePersistableUriPermission(oldUri, flags) }
+        }
+        ConversionRepository.setOutputTreeUri(null)
+        prefs.edit().remove(KEY_OUTPUT_TREE_URI).apply()
+    }
+
+    fun getOutputFolderLabel(): String =
+        AudioStorage.formatTreeDisplayPath(outputTreeUri.value)
 
     fun addVideoUris(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -130,5 +156,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_BITRATE = "bitrate"
         private const val KEY_MONO = "mono"
         private const val KEY_THEME = "theme_mode"
+        private const val KEY_OUTPUT_TREE_URI = "output_tree_uri"
     }
 }

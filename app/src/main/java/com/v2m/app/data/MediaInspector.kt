@@ -42,6 +42,7 @@ object MediaInspector {
         var durationMs = 0L
         var hasAudio = false
         var audioMime: String? = null
+        var audioBitrateBps = 0
         var sampleRate = 0
         var channelCount = 0
 
@@ -54,6 +55,9 @@ object MediaInspector {
                 if (mime.startsWith("audio/")) {
                     hasAudio = true
                     audioMime = mime
+                    if (format.containsKey(MediaFormat.KEY_BIT_RATE)) {
+                        audioBitrateBps = format.getInteger(MediaFormat.KEY_BIT_RATE)
+                    }
                     if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
                         sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                     }
@@ -110,6 +114,7 @@ object MediaInspector {
             fileSizeBytes = fileSize,
             hasAudio = hasAudio,
             audioMimeType = audioMime,
+            audioBitrateBps = audioBitrateBps,
             sampleRate = sampleRate,
             channelCount = channelCount,
             thumbnail = thumbnail

@@ -40,6 +40,7 @@ data class VideoItem(
     val fileSizeBytes: Long = 0L,
     val hasAudio: Boolean = true,
     val audioMimeType: String? = null,
+    val audioBitrateBps: Int = 0,
     val sampleRate: Int = 0,
     val channelCount: Int = 0,
     val trimRange: TrimRange? = null,

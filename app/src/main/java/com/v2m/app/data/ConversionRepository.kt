@@ -31,7 +31,14 @@ object ConversionRepository {
     private val _batchProgress = MutableStateFlow(BatchProgress())
     val batchProgress: StateFlow<BatchProgress> = _batchProgress.asStateFlow()
 
+    private val _outputTreeUri = MutableStateFlow<Uri?>(null)
+    val outputTreeUri: StateFlow<Uri?> = _outputTreeUri.asStateFlow()
+
     private val cancelRequested = AtomicBoolean(false)
+
+    fun setOutputTreeUri(uri: Uri?) {
+        _outputTreeUri.value = uri
+    }
 
     fun addItems(newItems: List<VideoItem>) {
         if (newItems.isEmpty()) return
@@ -132,6 +139,7 @@ object ConversionRepository {
                     settings = currentSettings,
                     trimRange = item.effectiveTrimRange,
                     totalDurationMs = item.durationMs,
+                    sourceBitrateBps = item.audioBitrateBps,
                     isCancelled = cancelRequested,
                     onProgress = { progress, usedCopy ->
                         updateItemStatus(item.id, ConversionStatus.Processing(progress, usedCopy))
@@ -150,11 +158,12 @@ object ConversionRepository {
                     }
                 )
 
-                val saved = AudioStorage.saveToMusicLibrary(
+                val saved = AudioStorage.saveToOutputLocation(
                     context = context,
                     sourceFile = result.outputFile,
                     desiredBaseName = item.outputBaseName,
-                    format = currentSettings.format
+                    format = currentSettings.format,
+                    customTreeUri = _outputTreeUri.value
                 )
                 completed++
                 updateItemStatus(

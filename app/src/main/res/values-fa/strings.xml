@@ -24,6 +24,7 @@
     <string name="empty_privacy_badge">کاملاً آفلاین · ذخیره در Music/V2M · بدون تبلیغ</string>
 
     <!-- Formats & Quality -->
+    <string name="quality_auto">اتوماتیک</string>
     <string name="quality_copy">کپی سریع</string>
     <string name="quality_wav_desc">PCM 16 بیتی · بدون فشرده‌سازی</string>
     <string name="quality_flac_desc">فشرده‌سازی بدون افت کیفیت</string>
@@ -52,6 +53,7 @@
     <string name="settings_mono">خروجی مونو</string>
     <string name="settings_mono_desc">تبدیل استریو به تک‌کاناله برای پادکست و ویس</string>
     <string name="settings_output_folder">مسیر ذخیره</string>
+    <string name="settings_output_folder_reset">بازگشت به پیش‌فرض</string>
     <string name="settings_about_privacy">متن‌باز · رایگان · آفلاین · بدون تبلیغ و ردیابی</string>
     <string name="settings_about_license">تحت مجوز GPL-3.0 · انکودر MP3 با libmp3lame (LGPL)</string>
 

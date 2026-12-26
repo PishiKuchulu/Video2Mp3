@@ -24,6 +24,7 @@
     <string name="empty_privacy_badge">100% offline · Saved to Music/V2M · No ads</string>
 
     <!-- Formats & Quality -->
+    <string name="quality_auto">Auto</string>
     <string name="quality_copy">Copy</string>
     <string name="quality_wav_desc">16-bit PCM · Uncompressed</string>
     <string name="quality_flac_desc">Lossless compression</string>
@@ -52,6 +53,7 @@
     <string name="settings_mono">Mono output</string>
     <string name="settings_mono_desc">Mix stereo down to 1 channel for voice or podcasts</string>
     <string name="settings_output_folder">Save location</string>
+    <string name="settings_output_folder_reset">Reset to default</string>
     <string name="settings_about_privacy">Open source · Free · Offline · Zero ads or tracking</string>
     <string name="settings_about_license">Licensed under GPL-3.0 · MP3 encoding via libmp3lame (LGPL)</string>
 
