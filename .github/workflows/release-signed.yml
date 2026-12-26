@@ -1,0 +1,152 @@
+name: Signed Release
+
+# Builds the signed universal APK, verifies it with apksigner, writes
+# the mandatory .sha256 sidecar the in-app updater requires, and
+# publishes both as a GitHub Release. Triggered by a vX.Y.Z tag push,
+# or manually with an explicit version (the tag is then created at the
+# current commit by the release step).
+#
+# Required repository secrets (never committed):
+#   V2M_KEYSTORE_BASE64    base64 of the release keystore (.p12)
+#   V2M_KEY_ALIAS          key alias inside the keystore
+#   V2M_KEYSTORE_PASSWORD  keystore password
+#   V2M_KEY_PASSWORD       key password
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version, strict X.Y.Z (no leading v)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signed-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build & publish signed APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve and validate version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "ERROR: version '$VERSION' is not strict X.Y.Z"
+            exit 1
+          fi
+          MAJOR=$(printf '%s' "$VERSION" | cut -d. -f1)
+          MINOR=$(printf '%s' "$VERSION" | cut -d. -f2)
+          PATCH=$(printf '%s' "$VERSION" | cut -d. -f3)
+          VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "V2M_VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
+          echo "V2M_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "Releasing Video2Mp3 $VERSION (versionCode $VERSION_CODE)"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Ensure Android API 35 SDK installed
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$SDK_ROOT" ]; then
+            SDK_ROOT="/usr/local/lib/android/sdk"
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.10.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+
+      - name: Decode release keystore from secret
+        env:
+          V2M_KEYSTORE_BASE64: ${{ secrets.V2M_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$V2M_KEYSTORE_BASE64" ]; then
+            echo "ERROR: secret V2M_KEYSTORE_BASE64 is not set"
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/v2m-release.p12"
+          printf '%s' "$V2M_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          if [ ! -s "$KEYSTORE_PATH" ]; then
+            echo "ERROR: decoded keystore is empty"
+            exit 1
+          fi
+          echo "V2M_KEYSTORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Run release unit tests and build signed release APK
+        env:
+          V2M_KEY_ALIAS: ${{ secrets.V2M_KEY_ALIAS }}
+          V2M_KEYSTORE_PASSWORD: ${{ secrets.V2M_KEYSTORE_PASSWORD }}
+          V2M_KEY_PASSWORD: ${{ secrets.V2M_KEY_PASSWORD }}
+          V2M_KEYSTORE_TYPE: pkcs12
+        run: |
+          set +e
+          gradle :app:testReleaseUnitTest :app:assembleRelease --no-daemon > gradle.log 2>&1
+          STATUS=$?
+          cat gradle.log
+          if [ $STATUS -ne 0 ]; then
+            echo "=== ERROR SUMMARY ==="
+            awk '/^\* What went wrong:/{flag=1;c=0} flag && NF{print;c++} c>=8{flag=0}' gradle.log | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+          fi
+          exit $STATUS
+
+      - name: Rename APK, verify signature, write SHA-256 sidecar
+        run: |
+          SIGNED_APK="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$SIGNED_APK" ]; then
+            echo "ERROR: $SIGNED_APK missing — signing did not activate (unsigned build?)"
+            ls -la app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          APK_NAME="Video2Mp3-${VERSION}.apk"
+          cp "$SIGNED_APK" "$APK_NAME"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_NAME"
+          sha256sum "$APK_NAME" > "${APK_NAME}.sha256"
+          cat "${APK_NAME}.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Video2Mp3 v${{ env.VERSION }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            Video2Mp3-${{ env.VERSION }}.apk
+            Video2Mp3-${{ env.VERSION }}.apk.sha256
+
+      - name: Remove decoded keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/v2m-release.p12"

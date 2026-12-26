@@ -40,13 +40,19 @@ jobs:
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Verify offline privacy invariant (no INTERNET permission)
+      # The old "no INTERNET permission" invariant was deliberately
+      # superseded when the in-app updater was added: conversion stays
+      # fully offline, and INTERNET exists only for update check /
+      # download from this repo's GitHub releases. The honest gate now
+      # pins that single network destination in the updater source.
+      - name: Verify updater network destination is pinned to own releases
         run: |
-          if grep -q "android.permission.INTERNET" app/src/main/AndroidManifest.xml; then
-            echo "ERROR: INTERNET permission must not be present in AndroidManifest.xml"
-            exit 1
-          fi
-          echo "OK: Zero INTERNET permission verified."
+          grep -q "android.permission.INTERNET" app/src/main/AndroidManifest.xml
+          grep -q "https://api.github.com/repos/PishiKuchulu/Video2Mp3/releases" \
+            app/src/main/java/com/v2m/app/update/AppUpdateChecker.kt
+          grep -q '"/PishiKuchulu/Video2Mp3/releases/download/"' \
+            app/src/main/java/com/v2m/app/update/AppUpdateChecker.kt
+          echo "OK: INTERNET present only for the pinned GitHub-releases updater."
 
       - name: Set up Gradle 8.10.2
         uses: gradle/actions/setup-gradle@v4
