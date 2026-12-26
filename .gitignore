@@ -12,4 +12,6 @@
 *.aab
 *.jks
 *.keystore
+*.p12
+key.properties
 PFP_GENERATOR_V5_8_0.zip

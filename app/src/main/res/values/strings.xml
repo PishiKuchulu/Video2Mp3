@@ -21,7 +21,7 @@
     <!-- Empty state -->
     <string name="empty_title">Extract clean audio from video</string>
     <string name="empty_subtitle">Pick one or more videos, or share them directly from your gallery. Convert to MP3, M4A, WAV, FLAC, or OGG.</string>
-    <string name="empty_privacy_badge">100% offline · Saved to Music/V2M · No ads</string>
+    <string name="empty_privacy_badge">Offline conversion · Saved to Music/V2M · No ads</string>
 
     <!-- Formats & Quality -->
     <string name="quality_auto">Auto</string>
@@ -54,8 +54,30 @@
     <string name="settings_mono_desc">Mix stereo down to 1 channel for voice or podcasts</string>
     <string name="settings_output_folder">Save location</string>
     <string name="settings_output_folder_reset">Reset to default</string>
-    <string name="settings_about_privacy">Open source · Free · Offline · Zero ads or tracking</string>
+    <string name="settings_about_privacy">Open source · Free · No ads or tracking · Internet only for update checks</string>
     <string name="settings_about_license">Licensed under GPL-3.0 · MP3 encoding via libmp3lame (LGPL)</string>
+
+    <!-- In-app update -->
+    <string name="settings_check_update">Check for update</string>
+    <string name="settings_check_update_desc">Current version %1$s · Conversion stays fully offline</string>
+    <string name="settings_checking_update">Checking for update…</string>
+    <string name="settings_update_available">Version %1$s is available</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_desc">A new version is ready to download from GitHub.</string>
+    <string name="update_current_version">Current</string>
+    <string name="update_new_version">New</string>
+    <string name="update_download">Download update</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_downloaded">Download complete — tap Install</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_up_to_date_title">You are up to date</string>
+    <string name="update_up_to_date_desc">Version %1$s is the latest release.</string>
+    <string name="update_failed_title">Update failed</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_close">Close</string>
+    <string name="update_sha256_label">SHA-256</string>
+    <string name="update_error_signer">The downloaded APK is not signed with this app\'s key — refusing to install.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">Audio extraction</string>

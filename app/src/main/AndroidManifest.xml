@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Deliberately NO INTERNET permission: 100% offline, private, ad-free -->
+    <!-- Conversion is fully offline. INTERNET is used ONLY by the in-app
+         updater (check/download of signed releases from
+         github.com/PishiKuchulu/Video2Mp3) — no ads, no tracking,
+         no other network traffic. REQUEST_INSTALL_PACKAGES lets the
+         updater hand a verified APK to the system installer. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Needed only on Android 8-9 (API 26-28) to save to Music/V2M -->
     <uses-permission
@@ -52,6 +58,18 @@
             android:name=".service.ConversionService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Serves the downloaded update APK (cache/updates) to the
+             system installer; nothing else is exposed. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

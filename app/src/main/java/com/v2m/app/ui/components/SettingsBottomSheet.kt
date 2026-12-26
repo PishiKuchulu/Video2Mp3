@@ -35,6 +35,7 @@ import com.v2m.app.domain.ThemeMode
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsBottomSheet(
+    updateController: AppUpdateController,
     themeMode: ThemeMode,
     mono: Boolean,
     isConverting: Boolean,
@@ -167,6 +168,9 @@ fun SettingsBottomSheet(
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            // Manual update check (same controller as the launch prompt)
+            AppUpdateSettingsRow(updateController)
 
             // Open-source & privacy info
             Surface(

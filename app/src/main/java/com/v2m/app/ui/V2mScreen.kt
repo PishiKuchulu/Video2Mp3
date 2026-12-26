@@ -54,6 +54,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +77,8 @@ import com.v2m.app.core.FilenameUtils
 import com.v2m.app.domain.AudioFormat
 import com.v2m.app.domain.ConversionStatus
 import com.v2m.app.domain.VideoItem
+import com.v2m.app.ui.components.AppUpdateController
+import com.v2m.app.ui.components.AppUpdateDialog
 import com.v2m.app.ui.components.SettingsBottomSheet
 import com.v2m.app.ui.components.TrimBottomSheet
 import com.v2m.app.ui.components.VideoQueueCard
@@ -89,6 +93,16 @@ fun V2mScreen(viewModel: MainViewModel) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val isLoadingVideos by viewModel.isLoadingVideos.collectAsStateWithLifecycle()
     val outputTreeUri by viewModel.outputTreeUri.collectAsStateWithLifecycle()
+
+    // In-app updater: silent check on launch (dialog only when an
+    // update exists); the same controller backs Settings' manual row.
+    val updateController = remember { AppUpdateController(context.applicationContext) }
+    DisposableEffect(updateController) {
+        onDispose { updateController.dispose() }
+    }
+    LaunchedEffect(updateController) {
+        updateController.check(manual = false)
+    }
 
     var trimTarget by remember { mutableStateOf<VideoItem?>(null) }
     var renameTarget by remember { mutableStateOf<VideoItem?>(null) }
@@ -371,8 +385,11 @@ fun V2mScreen(viewModel: MainViewModel) {
         )
     }
 
+    AppUpdateDialog(updateController)
+
     if (showSettings) {
         SettingsBottomSheet(
+            updateController = updateController,
             themeMode = themeMode,
             mono = settings.mono,
             isConverting = batchProgress.isRunning,

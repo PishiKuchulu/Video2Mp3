@@ -21,7 +21,7 @@
     <!-- Empty state -->
     <string name="empty_title">استخراج سریع و تمیز صدای ویدیو</string>
     <string name="empty_subtitle">یک یا چند ویدیو انتخاب کنید یا مستقیم از گالری و تلگرام به اپ بفرستید. خروجی در فرمت‌های MP3، M4A، WAV، FLAC و OGG.</string>
-    <string name="empty_privacy_badge">کاملاً آفلاین · ذخیره در Music/V2M · بدون تبلیغ</string>
+    <string name="empty_privacy_badge">تبدیل کاملاً آفلاین · ذخیره در Music/V2M · بدون تبلیغ</string>
 
     <!-- Formats & Quality -->
     <string name="quality_auto">اتوماتیک</string>
@@ -54,8 +54,30 @@
     <string name="settings_mono_desc">تبدیل استریو به تک‌کاناله برای پادکست و ویس</string>
     <string name="settings_output_folder">مسیر ذخیره</string>
     <string name="settings_output_folder_reset">بازگشت به پیش‌فرض</string>
-    <string name="settings_about_privacy">متن‌باز · رایگان · آفلاین · بدون تبلیغ و ردیابی</string>
+    <string name="settings_about_privacy">متن‌باز · رایگان · بدون تبلیغ و ردیابی · اینترنت فقط برای بررسی به‌روزرسانی</string>
     <string name="settings_about_license">تحت مجوز GPL-3.0 · انکودر MP3 با libmp3lame (LGPL)</string>
+
+    <!-- In-app update -->
+    <string name="settings_check_update">بررسی به‌روزرسانی</string>
+    <string name="settings_check_update_desc">نسخه فعلی %1$s · تبدیل همیشه کاملاً آفلاین است</string>
+    <string name="settings_checking_update">در حال بررسی به‌روزرسانی…</string>
+    <string name="settings_update_available">نسخه %1$s موجود است</string>
+    <string name="update_available_title">به‌روزرسانی موجود است</string>
+    <string name="update_available_desc">نسخه جدیدی آماده دانلود از گیت‌هاب است.</string>
+    <string name="update_current_version">نسخه فعلی</string>
+    <string name="update_new_version">نسخه جدید</string>
+    <string name="update_download">دانلود به‌روزرسانی</string>
+    <string name="update_downloading">در حال دانلود… %1$d٪</string>
+    <string name="update_downloaded">دانلود کامل شد — روی «نصب» بزنید</string>
+    <string name="update_install">نصب</string>
+    <string name="update_later">بعداً</string>
+    <string name="update_up_to_date_title">به‌روز هستید</string>
+    <string name="update_up_to_date_desc">نسخه %1$s آخرین نسخه منتشرشده است.</string>
+    <string name="update_failed_title">به‌روزرسانی ناموفق بود</string>
+    <string name="update_retry">تلاش دوباره</string>
+    <string name="update_close">بستن</string>
+    <string name="update_sha256_label">SHA-256</string>
+    <string name="update_error_signer">فایل دانلودشده با کلید این برنامه امضا نشده است؛ نصب آن متوقف شد.</string>
 
     <!-- Notifications -->
     <string name="notif_channel_name">استخراج صدا</string>

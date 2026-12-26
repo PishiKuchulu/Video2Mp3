@@ -4,5 +4,8 @@
         <item name="android:windowBackground">@color/v2m_surface_light</item>
     </style>
     <color name="v2m_surface_light">#FFF7F9F8</color>
+    <!-- Base declaration for the values-night color (lint MissingDefaultResource
+         blocked assembleRelease's lintVitalRelease, incl. signed CI builds). -->
+    <color name="v2m_surface_dark">#FF0F1413</color>
     <color name="v2m_icon_bg">#FF0F1F1D</color>
 </resources>
