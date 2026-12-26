@@ -7,7 +7,9 @@ name: Signed Release
 # current commit by the release step).
 #
 # Required repository secrets (never committed):
-#   V2M_KEYSTORE_BASE64    base64 of the release keystore (.p12)
+#   V2M_KEYSTORE_B64_1..4  base64 of the release keystore (.p12), split
+#                          into 4 chunks (long secret values entered via
+#                          the web form truncate; each chunk is 1105 chars)
 #   V2M_KEY_ALIAS          key alias inside the keystore
 #   V2M_KEYSTORE_PASSWORD  keystore password
 #   V2M_KEY_PASSWORD       key password
@@ -88,14 +90,17 @@ jobs:
 
       - name: Decode release keystore from secret
         env:
-          V2M_KEYSTORE_BASE64: ${{ secrets.V2M_KEYSTORE_BASE64 }}
+          B64_1: ${{ secrets.V2M_KEYSTORE_B64_1 }}
+          B64_2: ${{ secrets.V2M_KEYSTORE_B64_2 }}
+          B64_3: ${{ secrets.V2M_KEYSTORE_B64_3 }}
+          B64_4: ${{ secrets.V2M_KEYSTORE_B64_4 }}
         run: |
-          if [ -z "$V2M_KEYSTORE_BASE64" ]; then
-            echo "ERROR: secret V2M_KEYSTORE_BASE64 is not set"
+          if [ -z "$B64_1" ] || [ -z "$B64_2" ] || [ -z "$B64_3" ] || [ -z "$B64_4" ]; then
+            echo "ERROR: one of secrets V2M_KEYSTORE_B64_1..4 is not set"
             exit 1
           fi
           KEYSTORE_PATH="$RUNNER_TEMP/v2m-release.p12"
-          printf '%s' "$V2M_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
+          printf '%s%s%s%s' "$B64_1" "$B64_2" "$B64_3" "$B64_4" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"
           KEYSTORE_SIZE=$(stat -c%s "$KEYSTORE_PATH")
           echo "Decoded keystore size: $KEYSTORE_SIZE bytes (expected 3313)"
           if [ "$KEYSTORE_SIZE" != "3313" ]; then
